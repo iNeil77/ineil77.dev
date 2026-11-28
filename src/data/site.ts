@@ -40,7 +40,16 @@ export const nav: NavItem[] = [
   { id: "contact", label: "Contact", emoji: "\u{2709}\u{FE0F}" }, // ✉️
 ];
 
+// Same order as the CV's header link ribbon (\socialinfo in Personal_CV/cv.tex),
+// so the homepage row and the ⌘K palette read like the PDF. Keep them in step.
 export const socials: SocialLink[] = [
+  { label: "Email", href: "mailto:indraneil.paul@gmail.com", handle: "indraneil.paul@gmail.com" },
+  { label: "GitHub", href: "https://github.com/iNeil77", handle: "iNeil77" },
+  {
+    label: "HuggingFace",
+    href: "https://huggingface.co/iNeil77",
+    handle: "iNeil77",
+  },
   {
     label: "Scholar",
     href: "https://scholar.google.com/citations?user=QxfHNlsAAAAJ&hl=en",
@@ -51,19 +60,12 @@ export const socials: SocialLink[] = [
     href: "https://www.alphaxiv.org/@indraneil-paul",
     handle: "@indraneil-paul",
   },
-  { label: "GitHub", href: "https://github.com/iNeil77", handle: "iNeil77" },
-  {
-    label: "HuggingFace",
-    href: "https://huggingface.co/iNeil77",
-    handle: "iNeil77",
-  },
+  { label: "X", href: "https://x.com/iNeil77", handle: "@iNeil77" },
   {
     label: "LinkedIn",
     href: "https://www.linkedin.com/in/ineil77",
     handle: "in/ineil77",
   },
-  { label: "X", href: "https://x.com/iNeil77", handle: "@iNeil77" },
-  { label: "Email", href: "mailto:indraneil.paul@gmail.com", handle: "indraneil.paul@gmail.com" },
 ];
 
 // Prose bio. Each string is a paragraph. Inline links use the {label|href}
