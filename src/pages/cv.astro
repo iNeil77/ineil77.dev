@@ -8,11 +8,52 @@ import cv from "../generated/cv.json";
 
 const pdfHref = "/IndraneilCV.pdf";
 
-// Resource-link kinds that have a matching glyph in Icon.astro, so the /cv
-// chips carry the same iconset as the homepage (slides / abstract / pdf /
-// email, plus the other publication kinds). Kinds without a glyph
-// (certificate, enrolment, event page) stay text-only.
-const ICON_KINDS = new Set(["abstract", "pdf", "slides", "code", "demo", "project", "email"]);
+// Resource-link kind -> Icon.astro glyph, so every /cv chip carries an icon like
+// its PDF counterpart. An event page is a globe, or the GitHub mark when it
+// points at a repo (repopage), matching the symbols the .cls uses.
+const KIND_ICON: Record<string, string> = {
+  abstract: "abstract",
+  pdf: "pdf",
+  slides: "slides",
+  code: "code",
+  demo: "demo",
+  project: "project",
+  email: "email",
+  certificate: "certificate",
+  enrolment: "enrolment",
+  eventpage: "project",
+  repopage: "github",
+};
+
+// Header link ribbon (parsed from the PDF's \socialinfo): macro -> glyph. The
+// kind also keys the brand colour via data-brand (see global.css).
+const RIBBON_ICON: Record<string, string> = {
+  email: "email",
+  github: "github",
+  huggingface: "huggingface",
+  scholar: "scholar",
+  alphaxiv: "alphaxiv",
+  twitter: "twitter",
+  linkedin: "linkedin",
+  website: "project",
+};
+
+// The parser renders a venue award as ' (<a href="…">label</a>)'. Peel it off so
+// /cv can show it with the award icon, as the PDF does. Its href and label come
+// HTML-escaped, so unescape them before Astro escapes them again.
+const AWARD_RE = / \(<a href="([^"]*)">([^<]*)<\/a>\)/;
+const unescape = (s: string) =>
+  s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+function splitAward(venue: string) {
+  const m = AWARD_RE.exec(venue ?? "");
+  if (!m) return { venue, award: null };
+  return { venue: venue.replace(AWARD_RE, ""), award: { href: unescape(m[1]), label: unescape(m[2]) } };
+}
+const sections = cv.sections.map((s: any) =>
+  s.type === "publications"
+    ? { ...s, entries: s.entries.map((e: any) => ({ ...e, ...splitAward(e.venue) })) }
+    : s,
+);
 ---
 
 <Base title="Curriculum Vitae" path="/cv" description={`Curriculum vitae of ${site.name} — ${site.role}.`}>
@@ -27,7 +68,23 @@ const ICON_KINDS = new Set(["abstract", "pdf", "slides", "code", "demo", "projec
         </div>
       </div>
       <h1 class="cv-name">{cv.name}</h1>
-      <p class="cv-role">{site.role} · {site.location}</p>
+      {cv.socials?.length > 0 && (
+        <ul class="cv-ribbon" aria-label="Profiles and contact">
+          {cv.socials.map((s: any) => (
+            <li>
+              <a
+                href={s.href}
+                class="cv-social"
+                data-brand={s.kind}
+                target={s.href.startsWith("mailto:") ? undefined : "_blank"}
+                rel={s.href.startsWith("mailto:") ? undefined : "noopener"}
+              >
+                <Icon name={RIBBON_ICON[s.kind] ?? "project"} />{s.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
       {cv.summary && <p class="prose cv-summary" set:html={cv.summary} />}
     </header>
 
@@ -38,7 +95,7 @@ const ICON_KINDS = new Set(["abstract", "pdf", "slides", "code", "demo", "projec
       </p>
     )}
 
-    {cv.sections.map((section) => (
+    {sections.map((section: any) => (
       <section class="cv-section" id={`cv-${section.id}`}>
         <h2 class="cv-section-title">{section.title}</h2>
 
@@ -49,12 +106,20 @@ const ICON_KINDS = new Set(["abstract", "pdf", "slides", "code", "demo", "projec
                 <p class="cv-pub-title">{e.title}</p>
                 {e.authors && <p class="cv-pub-authors" set:html={e.authors} />}
                 <div class="cv-pub-foot">
-                  {e.venue && <span class="cv-venue" set:html={e.venue} />}
+                  {e.venue && (
+                    <span class="cv-venue">
+                      <Fragment set:html={e.venue} />
+                      {/* One line on purpose: breaks here would render as spaces inside the parentheses. */}
+                      {e.award && (
+                        <>{" ("}<a class="cv-award" href={e.award.href} target="_blank" rel="noopener"><Icon name="award" />{e.award.label}</a>{")"}</>
+                      )}
+                    </span>
+                  )}
                   {e.links?.length > 0 && (
                     <span class="cv-links">
                       {e.links.map((l: any) => (
                         <a class="chip" href={l.href} target="_blank" rel="noopener">
-                          {ICON_KINDS.has(l.kind) && <Icon name={l.kind} />}{l.label}
+                          {KIND_ICON[l.kind] && <Icon name={KIND_ICON[l.kind]} />}{l.label}
                         </a>
                       ))}
                     </span>
@@ -75,7 +140,7 @@ const ICON_KINDS = new Set(["abstract", "pdf", "slides", "code", "demo", "projec
                       <span class="cv-links">
                         {e.links.map((l: any) => (
                           <a class="chip" href={l.href} target="_blank" rel="noopener">
-                            {ICON_KINDS.has(l.kind) && <Icon name={l.kind} />}{l.label}
+                            {KIND_ICON[l.kind] && <Icon name={KIND_ICON[l.kind]} />}{l.label}
                           </a>
                         ))}
                       </span>
@@ -140,8 +205,33 @@ const ICON_KINDS = new Set(["abstract", "pdf", "slides", "code", "demo", "projec
   .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   .btn.primary:hover { background: var(--accent-hover); color: var(--on-accent); }
 
-  .cv-name { font-size: clamp(2rem, 5vw, 2.6rem); margin-top: 1.4rem; letter-spacing: -0.02em; }
-  .cv-role { font-family: var(--mono); font-size: 0.82rem; font-weight: 700; color: var(--muted); margin-top: 0.5rem; }
+  /* Name and link ribbon centred, as in the PDF header. */
+  .cv-name { font-size: clamp(2rem, 5vw, 2.6rem); margin-top: 1.4rem; letter-spacing: -0.02em; text-align: center; }
+  /* The ribbon mirrors the PDF's: mono labels in the link green, brand-coloured
+     icons (--brand from the data-brand rules in global.css). */
+  .cv-ribbon {
+    list-style: none;
+    padding: 0;
+    margin: 0.85rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.35rem 1.1rem;
+  }
+  .cv-social {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.18s var(--ease);
+  }
+  .cv-social:hover { border-bottom-color: currentColor; }
+  .cv-social :global(.icon) { font-size: 1.1em; color: var(--brand, var(--accent)); }
+  .cv-social :global(.icon.icon-logo) { font-size: 1.25em; }
   /* Full section width, justified like the other CV blocks. */
   .cv-summary { margin-top: 1.25rem; color: var(--ink); text-align: justify; }
   .cv-fallback { color: var(--muted); }
@@ -199,6 +289,8 @@ const ICON_KINDS = new Set(["abstract", "pdf", "slides", "code", "demo", "projec
   .cv-venue { font-family: var(--mono); font-size: 0.74rem; color: var(--ink); }
   .cv-venue :global(strong) { font-weight: 600; }
   .cv-venue :global(a) { color: var(--accent-bright); text-decoration: none; }
+  /* Award inline in the venue, with its icon, as in the PDF. */
+  .cv-award :global(.icon) { display: inline-block; vertical-align: -0.15em; margin-right: 0.2em; }
   /* Push resource chips flush-right, onto the venue / heading line. */
   .cv-links { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-left: auto; }
   .cv-links .chip { display: inline-flex; align-items: center; gap: 0.4em; }

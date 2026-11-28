@@ -179,6 +179,24 @@ p { text-wrap: pretty; }
 }
 a.chip:hover { color: var(--accent); border-color: var(--accent); background: var(--wash); }
 
+/* Brand colours ----------------------------------------------------------- */
+/* Profile-link brand hues, keyed off data-brand. Shared by the homepage profile
+   row and the /cv link ribbon. Kept in CSS rather than an inline style so the
+   CSP needs no inline-style allowance. */
+[data-brand="scholar"] { --brand: #4285F4; }
+[data-brand="alphaxiv"] { --brand: #9A2036; }
+[data-brand="github"] { --brand: #24292F; }
+[data-brand="huggingface"] { --brand: #FF9D00; }
+[data-brand="linkedin"] { --brand: #0A66C2; }
+[data-brand="email"] { --brand: #EA4335; }
+[data-brand="twitter"] { --brand: #1DA1F2; }
+[data-brand="website"] { --brand: var(--ink); }
+/* Dark theme: GitHub's near-black mark, LinkedIn's deep blue and alphaXiv's
+   deep red disappear on the dark canvas, so lift them to legible tints. */
+:root[data-theme="dark"] [data-brand="github"] { --brand: #e6edf3; }
+:root[data-theme="dark"] [data-brand="linkedin"] { --brand: #4493f8; }
+:root[data-theme="dark"] [data-brand="alphaxiv"] { --brand: #e0566e; }
+
 /* Utility ----------------------------------------------------------------- */
 .mono { font-family: var(--mono); }
 .visually-hidden {

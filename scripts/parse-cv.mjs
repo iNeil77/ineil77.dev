@@ -564,6 +564,41 @@ function parsePublications(tex) {
   }));
 }
 
+// Header link ribbon: the \socialinfo{...} block in cv.tex. Each macro maps to
+// the label and URL its definition in the .cls renders (\email, \github, …), so
+// the /cv ribbon reads exactly like the PDF's. Unknown macros are skipped.
+const SOCIALS = {
+  email: { label: "Email", href: (v) => `mailto:${v}` },
+  github: { label: "Github", href: (v) => `https://www.github.com/${v}` },
+  huggingface: { label: "HuggingFace", href: (v) => `https://huggingface.co/${v}` },
+  scholar: { label: "Scholar", href: (v) => v },
+  alphaxiv: { label: "alphaXiv", href: (v) => v },
+  twitter: { label: "Twitter", href: (v) => `https://www.x.com/${v}` },
+  linkedin: { label: "LinkedIn", href: (v) => v },
+  website: { label: "Website", href: (v) => v },
+};
+
+function parseSocials(main) {
+  const at = indexOfMacro(main, "\\socialinfo", 0);
+  if (at === -1) return [];
+  const block = readGroup(main, skipSpaces(main, at + "\\socialinfo".length));
+  if (!block) return [];
+  const out = [];
+  const re = /\\([a-zA-Z]+)/g;
+  let m;
+  while ((m = re.exec(block.content))) {
+    const social = SOCIALS[m[1]];
+    if (!social) continue;
+    const arg = readGroup(block.content, skipSpaces(block.content, re.lastIndex));
+    if (!arg) continue;
+    re.lastIndex = arg.end;
+    // URLs are used verbatim (the .cls passes them straight to \href).
+    const value = arg.content.trim();
+    if (value) out.push({ label: social.label, href: social.href(value), kind: m[1] });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
@@ -583,7 +618,7 @@ function main() {
     fs.writeFileSync(
       OUT,
       JSON.stringify(
-        { available: false, name: "Indraneil Paul", summary: "", sections: [] },
+        { available: false, name: "Indraneil Paul", socials: [], summary: "", sections: [] },
         null,
         2
       )
@@ -611,6 +646,8 @@ function main() {
     summary = toHtml((stop === -1 ? rest : rest.slice(0, stop)).replace(/^[}\s]+/, ""));
   }
 
+  const socials = parseSocials(main);
+
   // Sections, in the order they are \input in cv.tex.
   const order = [];
   const re = /\\input\{([^}]+)\}/g;
@@ -635,7 +672,7 @@ function main() {
     if (entries.length) sections.push({ id: idFromFile(file), title, type, entries });
   }
 
-  const data = { available: true, name, summary, sections };
+  const data = { available: true, name, socials, summary, sections };
   fs.writeFileSync(OUT, JSON.stringify(data, null, 2));
   const total = sections.reduce((n, s) => n + s.entries.length, 0);
   console.log(

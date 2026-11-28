@@ -7,9 +7,10 @@ import profileImg from "../assets/profile.jpg";
 
 // Maps each profile to its brand mark. The matching brand colour (used to tint
 // the label + icon on hover) lives in CSS, keyed off the `data-brand` attribute
-// below — see the `.social[data-brand=…]` rules.
+// below; see the `[data-brand=…]` rules in global.css.
 const brand: Record<string, { icon: string }> = {
   Scholar: { icon: "scholar" },
+  alphaXiv: { icon: "alphaxiv" },
   GitHub: { icon: "github" },
   HuggingFace: { icon: "huggingface" },
   LinkedIn: { icon: "linkedin" },
@@ -199,18 +200,9 @@ const heroSocials = socials.filter((s) => !HIDE_IN_ROW.has(s.label));
     border-radius: var(--radius);
     transition: color 0.18s var(--ease), background 0.18s var(--ease), transform 0.18s var(--ease);
   }
+  /* --brand (label + icon on hover; icon fill for the monochrome marks) comes
+     from the data-brand rules in global.css, shared with the /cv link ribbon. */
   .social :global(.icon) { font-size: 1.15rem; color: var(--brand, var(--accent)); }
-  /* Brand colours (label + icon on hover; icon fill for the monochrome marks).
-     Kept in CSS rather than an inline style so the CSP needs no inline-style
-     allowance — keyed off data-brand set in the template. */
-  .social[data-brand="scholar"] { --brand: #4285F4; }
-  .social[data-brand="github"] { --brand: #24292F; }
-  .social[data-brand="huggingface"] { --brand: #FF9D00; }
-  .social[data-brand="linkedin"] { --brand: #0A66C2; }
-  /* Dark theme: GitHub's near-black mark and LinkedIn's deep blue disappear on
-     the dark canvas — lift them to legible tints. Scholar/HF read fine as-is. */
-  :global(:root[data-theme="dark"]) .social[data-brand="github"] { --brand: #e6edf3; }
-  :global(:root[data-theme="dark"]) .social[data-brand="linkedin"] { --brand: #4493f8; }
   /* HF mark now fills its (cropped) viewBox, so it only needs a small bump to
      stand as tall as the single-path marks. Row stays vertically centred. */
   .social :global(.icon.icon-logo) { font-size: 1.3rem; }
@@ -262,14 +254,16 @@ const heroSocials = socials.filter((s) => !HIDE_IN_ROW.has(s.label));
     .hero-photo :global(img) { width: min(13rem, 55vw); }
     .hero-head { text-align: center; }
     .location { justify-content: center; }
-    /* The four profile links become a 2×2 grid of equal invisible tiles; each
-       link is centred within its own cell so the pairs line up in both axes. */
+    /* The profile links become a two-column grid of equal invisible tiles; each
+       link is centred within its own cell so the pairs line up in both axes. An
+       odd one out spans both columns, so it sits centred under the pairs. */
     .socials {
       display: grid;
       grid-template-columns: 1fr 1fr;
       justify-items: center;
       gap: 0.5rem 0.6rem;
     }
+    .socials li:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .social { justify-content: center; }
   }
 </style>

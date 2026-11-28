@@ -46,6 +46,11 @@ export const socials: SocialLink[] = [
     href: "https://scholar.google.com/citations?user=QxfHNlsAAAAJ&hl=en",
     handle: "Google Scholar",
   },
+  {
+    label: "alphaXiv",
+    href: "https://www.alphaxiv.org/@indraneil-paul",
+    handle: "@indraneil-paul",
+  },
   { label: "GitHub", href: "https://github.com/iNeil77", handle: "iNeil77" },
   {
     label: "HuggingFace",

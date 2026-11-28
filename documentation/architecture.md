@@ -12,6 +12,7 @@ hand-edited content and data generated from the private `Personal_CV` LaTeX repo
 | --- | --- | --- |
 | Publications (homepage + `/cv`) | `Personal_CV` `\project{}` → `src/generated/cv.json` | the CV, never here |
 | CV page timelines / experience | `Personal_CV` sections → `cv.json` | the CV, never here |
+| CV page header link ribbon | `Personal_CV` `\socialinfo{…}` in `cv.tex` → `cv.json` `socials` | the CV, never here |
 | Name, bio, role, socials, nav, status, research threads, opportunities callout | `src/data/site.ts` | by hand |
 | News feed (hand-written items) | `src/data/news.ts` | by hand |
 | Invited talks (folded into the news feed) | `Personal_CV` `invited_talks` section → `cv.json` → `src/data/talks.ts` | the CV, never here |
@@ -33,7 +34,8 @@ Three stages, in order (`package.json`):
 1. **`parse:cv`** — `scripts/parse-cv.mjs` (dependency-free). Resolves the CV
    source (`CV_SRC_DIR` env → `./cv-src` → `../Personal_CV`), reads `cv.tex` +
    its `\input` section files, and writes `src/generated/cv.json`
-   (`{ available, name, summary, sections[] }`; gitignored, rebuilt every build).
+   (`{ available, name, socials[], summary, sections[] }`; gitignored, rebuilt
+   every build).
    No source found → an `available:false` placeholder, so the build still
    succeeds and the CV page shows a fallback instead of failing.
 2. **`astro build`** — static `dist/` with content-hashed `/_astro/*` assets.
